@@ -4,8 +4,8 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    env_file: 
-      - ./backend/.env
+    # env_file: 
+    #   # - ./backend/.env
     ports:
       - "8000:8000"
     volumes:
@@ -18,7 +18,12 @@ services:
     # 컨테이너가 계속 실행되도록 설정
     tty: true
     stdin_open: true
-    
+    command: >
+      uvicorn main:app
+      --host 0.0.0.0
+      --port 8000
+      --no-server-header
+      --workers 1
     extra_hosts:
       - "host.docker.internal:host-gateway"
   
@@ -26,8 +31,8 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
-    env_file:
-      - ./frontend/.env.development
+    # env_file:
+    #   - ./frontend/.env.development
     ports:
       - "3000:3000"
     volumes:
@@ -42,18 +47,15 @@ services:
       - app_network
 
   ollama_dev:
-    build:
-      context: ./ollama
-      dockerfile: Dockerfile
+    image: ollama/ollama:latest     # ← build 제거, 공식 이미지 사용
     ports:
       - "11434:11434"
     volumes:
-      - ./ollama/models:/models
-      - ./ollama/ollama-ipex-llm-2.2.0-ubuntu:/app/ollama-ipex
-    devices:
-      - /dev/dri:/dev/dri
+      - ./ollama/models:/root/.ollama   # ← 모델 캐시 보존 (원하면 생략 가능)
     networks:
       - app_network
+    # devices: []                    # CPU 모드이므로 장치 마운트 없음
+    # command: ["serve"]             # 기본값이라 생략해도 됨
 
 networks:
   app_network:
